@@ -1,0 +1,8 @@
+# Ensure sensitive files are not tracked
+*.tfvars linguist-generated=true
+*.pem linguist-generated=true
+*.key linguist-generated=true
+.env linguist-generated=true
+terraform.tfstate linguist-generated=true
+ansible/inventory/hosts.yml linguist-generated=true
+

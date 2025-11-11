@@ -1,0 +1,13 @@
+---
+- name: restart system services
+  systemd:
+    name: "{{ flask_service_name | default('bru-mail-flask') }}"
+    state: restarted
+    daemon_reload: yes
+
+- name: restart flask service
+  systemd:
+    name: "{{ flask_service_name | default('bru-mail-flask') }}"
+    state: restarted
+    daemon_reload: yes
+

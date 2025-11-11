@@ -1,0 +1,123 @@
+---
+- name: Copy bru-mail application files
+  copy:
+    src: "{{ item }}"
+    dest: "{{ app_dir }}/{{ item | basename }}"
+    owner: "{{ app_user }}"
+    group: "{{ app_user }}"
+  loop: "{{ bru_mail_files }}"
+  loop_control:
+    label: "{{ item | basename }}"
+  when: bru_mail_files is defined
+  
+- name: Copy bru-mail application files (alternative - use synchronize if rsync available)
+  synchronize:
+    src: "{{ playbook_dir }}/../bru-mail/"
+    dest: "/tmp/bru-mail-deploy/"
+    delete: yes
+    rsync_opts:
+      - "--exclude=.git"
+      - "--exclude=__pycache__"
+      - "--exclude=*.pyc"
+      - "--exclude=.env"
+      - "--exclude=reports/*.json"
+      - "--exclude=reports/*.csv"
+      - "--exclude=reports/*.txt"
+      - "--update"
+      - "--times"
+  become: no
+  delegate_to: localhost
+  when: bru_mail_files is not defined
+  register: sync_result
+  changed_when: true
+
+- name: Move files from temp to app directory with correct ownership
+  shell: |
+    # Backup venv and .env if they exist
+    [ -d {{ app_dir }}/venv ] && mv {{ app_dir }}/venv /tmp/venv-backup || true
+    [ -f {{ app_dir }}/.env ] && cp {{ app_dir }}/.env /tmp/env-backup || true
+    
+    # Remove old files (except venv and .env which we backed up)
+    find {{ app_dir }} -mindepth 1 -maxdepth 1 ! -name 'venv' ! -name '.env' -exec rm -rf {} +
+    
+    # Copy new files
+    cp -r /tmp/bru-mail-deploy/* {{ app_dir }}/
+    
+    # Restore venv and .env
+    [ -d /tmp/venv-backup ] && mv /tmp/venv-backup {{ app_dir }}/venv || true
+    [ -f /tmp/env-backup ] && mv /tmp/env-backup {{ app_dir }}/.env || true
+    
+    # Set ownership
+    chown -R {{ app_user }}:{{ app_user }} {{ app_dir }}
+    
+    # Cleanup
+    rm -rf /tmp/bru-mail-deploy
+    
+    # Touch a marker file to indicate files were updated
+    touch {{ app_dir }}/.last_deployed
+  when: bru_mail_files is not defined
+  changed_when: true
+  notify: restart flask service
+
+- name: Set ownership of application directory
+  file:
+    path: "{{ app_dir }}"
+    owner: "{{ app_user }}"
+    group: "{{ app_user }}"
+    recurse: yes
+
+- name: Create .env file from template
+  template:
+    src: env.j2
+    dest: "{{ app_dir }}/.env"
+    owner: "{{ app_user }}"
+    group: "{{ app_user }}"
+    mode: '0600'
+
+- name: Create virtual environment
+  command: python3 -m venv "{{ app_dir }}/venv"
+  args:
+    creates: "{{ app_dir }}/venv/bin/python3"
+
+- name: Set ownership of virtual environment
+  file:
+    path: "{{ app_dir }}/venv"
+    owner: "{{ app_user }}"
+    group: "{{ app_user }}"
+    recurse: yes
+
+- name: Install application Python dependencies
+  shell: |
+    sudo -u {{ app_user }} {{ app_dir }}/venv/bin/pip3 install --upgrade pip
+    sudo -u {{ app_user }} {{ app_dir }}/venv/bin/pip3 install -r {{ app_dir }}/requirements.txt
+  become: yes
+
+- name: Create systemd service for Flask app
+  template:
+    src: flask.service.j2
+    dest: /etc/systemd/system/{{ flask_service_name | default('bru-mail-flask') }}.service
+    owner: root
+    group: root
+    mode: '0644'
+  notify: restart system services
+
+- name: Create cron job for email processor
+  template:
+    src: email-cron.j2
+    dest: /etc/cron.d/bru-mail-email-processor
+    owner: root
+    group: root
+    mode: '0644'
+  when: cron_schedule is defined and cron_schedule != ""
+
+- name: Enable and start Flask service
+  systemd:
+    name: "{{ flask_service_name | default('bru-mail-flask') }}"
+    enabled: yes
+    state: started
+    daemon_reload: yes
+
+- name: Reload systemd daemon
+  systemd:
+    daemon_reload: yes
+

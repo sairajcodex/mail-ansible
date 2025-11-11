@@ -1,0 +1,28 @@
+# Variables for app server (Flask + Email Processor)
+
+# Flask settings
+flask_host: 0.0.0.0
+flask_port: 5000
+flask_user: "{{ app_user }}"
+flask_service_name: bru-mail-flask
+
+# Email processor settings
+cron_schedule: "0 */6 * * *"  # Every 6 hours
+cron_user: "{{ app_user }}"
+
+# Environment variables - IMPORTANT: Set these before running playbook!
+# Use Ansible Vault or environment variables
+# To encrypt: ansible-vault encrypt_string 'your-password' --name 'EMAIL_PASSWORD'
+env_vars:
+  EMAIL_USERNAME: "your-email@gmail.com"  # Replace with your email
+  EMAIL_PASSWORD: "your-gmail-app-password"  # Replace with Gmail app password
+  IMAP_SERVER: "imap.gmail.com"
+  IMAP_PORT: "993"
+  LLM_PROVIDER: "groq"
+  GROQ_API_KEY: "your-groq-api-key"  # Replace with your Groq API key from https://console.groq.com
+  GROQ_MODEL: "llama-3.3-70b-versatile"
+  MAX_EMAILS_TO_PROCESS: "10"
+  SUMMARY_LIMIT: "1000"
+  REPORT_FORMAT: "json"
+  REPORT_OUTPUT_DIR: "{{ app_reports_dir }}"
+

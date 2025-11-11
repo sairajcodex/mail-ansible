@@ -1,0 +1,51 @@
+---
+- name: Deploy bru-mail application with Flask and Email Processor
+  hosts: all
+  become: yes
+  gather_facts: yes
+
+  pre_tasks:
+    - name: Update apt cache
+      ansible.builtin.apt:
+        update_cache: yes
+        cache_valid_time: 3600
+      when: ansible_facts['os_family'] == "Debian"
+
+    - name: Upgrade packages (safe)
+      ansible.builtin.apt:
+        upgrade: yes
+      when: ansible_facts['os_family'] == "Debian"
+
+  roles:
+    - common
+
+- name: Deploy bru-mail app server
+  hosts: app_servers
+  become: yes
+  vars:
+    flask_service_name: bru-mail-flask
+    flask_user: "{{ app_user }}"
+    flask_host: 0.0.0.0
+    flask_port: 5000
+    cron_schedule: "0 */6 * * *"  # Every 6 hours
+    cron_user: "{{ app_user }}"
+    # Environment variables for email processing
+    # IMPORTANT: Replace these with your actual credentials before deploying!
+    # Or use Ansible Vault: ansible-vault encrypt_string 'your-password'
+    env_vars:
+      EMAIL_USERNAME: "your-email@gmail.com"  # Replace with your Gmail address
+      EMAIL_PASSWORD: "your-gmail-app-password"  # Replace with Gmail App Password
+      IMAP_SERVER: "imap.gmail.com"
+      IMAP_PORT: "993"
+      LLM_PROVIDER: "groq"
+      GROQ_API_KEY: "your-groq-api-key"  # Replace with your Groq API key
+      GROQ_MODEL: "llama-3.3-70b-versatile"
+      MAX_EMAILS_TO_PROCESS: "10"
+      SUMMARY_LIMIT: "1000"
+      REPORT_FORMAT: "json"
+      REPORT_OUTPUT_DIR: "{{ app_reports_dir }}"
+
+  roles:
+    - app_server
+
+

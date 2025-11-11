@@ -1,0 +1,18 @@
+[Unit]
+Description=Bru-Mail Flask Web Dashboard
+After=network.target
+
+[Service]
+Type=simple
+User={{ flask_user | default(app_user) }}
+WorkingDirectory={{ app_dir }}
+Environment="PATH={{ app_dir }}/venv/bin:/usr/local/bin:/usr/bin:/bin"
+ExecStart={{ app_dir }}/venv/bin/python3 {{ app_dir }}/web_dashboard.py
+Restart=always
+RestartSec=10
+StandardOutput=append:{{ app_log_dir }}/flask/flask.log
+StandardError=append:{{ app_log_dir }}/flask/flask.error.log
+
+[Install]
+WantedBy=multi-user.target
+

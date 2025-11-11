@@ -1,0 +1,4 @@
+# Bru-Mail Email Processor Cron Job
+# Runs every 6 hours (configurable)
+{{ cron_schedule }} {{ cron_user }} cd {{ app_dir }} && {{ app_dir }}/venv/bin/python3 {{ app_dir }}/main.py >> {{ app_log_dir }}/email_processor/email_processor.log 2>&1
+

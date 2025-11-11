@@ -1,0 +1,17 @@
+# Variables for all hosts
+
+# Application settings
+app_name: bru-mail
+app_user: bru-mail
+app_dir: /opt/bru-mail
+app_log_dir: /var/log/bru-mail
+app_reports_dir: "{{ app_dir }}/reports"
+
+# Python settings
+python_version: python3
+pip_packages:
+  - flask==3.0.0
+  - python-dotenv==1.0.0
+  - google-generativeai==0.3.2
+  - requests==2.31.0
+

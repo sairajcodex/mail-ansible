@@ -1,0 +1,9 @@
+---
+- name: restart system services
+  systemd:
+    name: "{{ item }}"
+    state: restarted
+    daemon_reload: yes
+  loop:
+    - "{{ flask_service_name }}"
+
